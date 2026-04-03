@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌟 3D Pet Paradise - Next Gen Virtual Pet</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            background: #000;
+        }
+
+        #canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .ui-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .ui-element {
+            pointer-events: all;
+        }
+
+        .stat-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .stat-bar-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .glowing-button {
+            position: relative;
+            padding: 12px 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 1px;
+            box-shadow: 0 0 20px rgba(100, 200, 255, 0.5);
+        }
+
+        .glowing-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(100, 200, 255, 0.8);
+        }
+
+        .glowing-button:active {
+            transform: scale(0.95);
+        }
+
+        .btn-feed {
+            background: linear-gradient(135deg, #ff6b6b, #ff8787);
+            color: white;
+        }
+
+        .btn-play {
+            background: linear-gradient(135deg, #ffd93d, #ffed4e);
+            color: #000;
+        }
+
+        .btn-sleep {
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            color: white;
+        }
+
+        .btn-clean {
+            background: linear-gradient(135deg, #00b4db, #0083b0);
+            color: white;
+        }
+
+        .btn-spin {
+            background: linear-gradient(135deg, #ff006e, #fb5607);
+            color: white;
+        }
+
+        .stat-panel {
+            background: rgba(20, 20, 40, 0.9);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(100, 200, 255, 0.3);
+            border-radius: 16px;
+            padding: 20px;
+            color: white;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .pet-name {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #64c8ff;
+            text-shadow: 0 0 10px rgba(100, 200, 255, 0.5);
+        }
+
+        .emotion-text {
+            font-size: 12px;
+            color: #ffd93d;
+            margin-top: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            border: 2px solid #0f3460;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 90%;
+            color: white;
+            box-shadow: 0 0 50px rgba(15, 52, 96, 0.8);
+        }
+
+        .modal-title {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #00d4ff;
+            text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        .modal-button {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .modal-button:hover {
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.6);
+        }
+
+        .particle {
+            position: fixed;
+            font-size: 40px;
+            pointer-events: none;
+            animation: float-up 2s ease-out forwards;
+        }
+
+        @keyframes float-up {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1) rotate(0deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100px) scale(0) rotate(180deg);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .pulse {
+            animation: pulse 1s infinite;
+        }
+
+        .top-bar {
+            background: rgba(20, 20, 40, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid rgba(100, 200, 255, 0.3);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .coin-display {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffd93d;
+            text-shadow: 0 0 10px rgba(255, 217, 61, 0.5);
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .controls button {
+            flex: 0 1 auto;
+        }
+
+        @media (max-width: 768px) {
+            .glowing-button {
+                padding: 10px 15px;
+                font-size: 10px;
+            }
+            .stat-panel {
+                padding: 15px;
+            }
+        }
+
+        .loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 24px;
+            z-index: 2000;
+        }
+
+        .glow-text {
+            color: #00d4ff;
+            text-shadow: 0 0 10px #00d4ff, 0 0 20px #0099cc;
+        }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="pet-name">🌟 NEXUS</div>
+        <div class="coin-display">💰 <span id="coins">0</span></div>
+        <button class="glowing-button btn-spin" onclick="toggleShop()">🛍️ SHOP</button>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <div class="ui-overlay">
+        <div style="position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 100;">
+            <div class="controls">
+                <button class="glowing-button btn-feed ui-element" onclick="feedPet()">🍖 FEED</button>
+                <button class="glowing-button btn-play ui-element" onclick="playWithPet()">🎮 PLAY</button>
+                <button class="glowing-button btn-clean ui-element" onclick="cleanPet()">💧 CLEAN</button>
+                <button class="glowing-button btn-sleep ui-element" onclick="sleepPet()">😴 SLEEP</button>
+            </div>
+        </div>
+
+        <div style="position: fixed; top: 80px; right: 20px; width: 320px; z-index: 100;" class="ui-element">
+            <div class="stat-panel">
+                <div class="pet-name" style="font-size: 20px; margin-bottom: 10px;">📊 VITALS</div>
+                
+                <div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span>🍖 HUNGER</span>
+                        <span id="hunger-text">100%</span>
+                    </div>
+                    <div class="stat-bar">
+                        <div id="hunger-bar" class="stat-bar-fill" style="background: linear-gradient(90deg, #ff6b6b, #ff8787); width: 100%;"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span>⚡ ENERGY</span>
+                        <span id="energy-text">100%</span>
+                    </div>
+                    <div class="stat-bar">
+                        <div id="energy-bar" class="stat-bar-fill" style="background: linear-gradient(90deg, #ffd93d, #ffed4e); width: 100%;"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span>✨ HAPPINESS</span>
+                        <span id="happiness-text">100%</span>
+                    </div>
+                    <div class="stat-bar">
+                        <div id="happiness-bar" class="stat-bar-fill" style="background: linear-gradient(90deg, #ff006e, #fb5607); width: 100%;"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span>🧼 CLEANLINESS</span>
+                        <span id="cleanliness-text">100%</span>
+                    </div>
+                    <div class="stat-bar">
+                        <div id="cleanliness-bar" class="stat-bar-fill" style="background: linear-gradient(90deg, #00b4db, #0083b0); width: 100%;"></div>
+                    </div>
+                </div>
+
+                <div class="emotion-text" id="emotion-display">🌟 THRIVING</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="shopModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-title">🛍️ SHOP</div>
+            <p style="margin-bottom: 20px;">Purchase items to care for your pet!</p>
+            <div id="shopItems" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;"></div>
+            <button class="modal-button" style="width: 100%; margin-top: 20px;" onclick="toggleShop()">Close</button>
+        </div>
+    </div>
+
+    <div id="gameModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-title" id="gameTitle">🎮 GAME</div>
+            <div id="gameContent"></div>
+            <button class="modal-button" style="width: 100%;" onclick="closeGame()">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // THREE.JS SCENE SETUP
+        const canvas = document.getElementById('canvas');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setClearColor(0x0a0e27);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFShadowShadowMap;
+
+        camera.position.z = 5;
+
+        // LIGHTING
+        const ambientLight = new THREE.AmbientLight(0x64c8ff, 0.5);
+        scene.add(ambientLight);
+
+        const pointLight1 = new THREE.PointLight(0x00d4ff, 1, 100);
+        pointLight1.position.set(5, 5, 5);
+        pointLight1.castShadow = true;
+        scene.add(pointLight1);
+
+        const pointLight2 = new THREE.PointLight(0xff006e, 0.8, 100);
+        pointLight2.position.set(-5, 3, 5);
+        scene.add(pointLight2);
+
+        // BACKGROUND STARS
+        const starsGeometry = new THREE.BufferGeometry();
+        const starsMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.1 });
+        const starsVertices = [];
+        for (let i = 0; i < 1000; i++) {
+            const x = (Math.random() - 0.5) * 200;
+            const y = (Math.random() - 0.5) * 200;
+            const z = (Math.random() - 0.5) * 200;
+            starsVertices.push(x, y, z);
+        }
+        starsGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(starsVertices), 3));
+        const stars = new THREE.Points(starsGeometry, starsMaterial);
+        scene.add(stars);
+
+        // FLOATING PLATFORM
+        const platformGeometry = new THREE.CylinderGeometry(2.5, 2.5, 0.3, 32);
+        const platformMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0x00d4ff, 
+            metalness: 0.6, 
+            roughness: 0.2,
+            emissive: 0x004466
+        });
+        const platform = new THREE.Mesh(platformGeometry, platformMaterial);
+        platform.position.y = -2;
+        platform.receiveShadow = true;
+        scene.add(platform);
+
+        // CREATE 3D PET (CUTE BLOB)
+        let petGroup = new THREE.Group();
+
+        // Main body
+        const bodyGeometry = new THREE.SphereGeometry(1, 32, 32);
+        const bodyMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0xff006e, 
+            metalness: 0.3, 
+            roughness: 0.4,
+            emissive: 0x330033
+        });
+        const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+        body.castShadow = true;
+        body.receiveShadow = true;
+        body.scale.set(1, 1.1, 0.9);
+        petGroup.add(body);
+
+        // Eyes
+        const eyeGeometry = new THREE.SphereGeometry(0.25, 16, 16);
+        const eyeMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.5 });
+        
+        const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+        leftEye.position.set(-0.35, 0.3, 1.05);
+        leftEye.castShadow = true;
+        petGroup.add(leftEye);
+
+        const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+        rightEye.position.set(0.35, 0.3, 1.05);
+        rightEye.castShadow = true;
+        petGroup.add(rightEye);
+
+        // Pupils
+        const pupilGeometry = new THREE.SphereGeometry(0.1, 16, 16);
+        const pupilMaterial = new THREE.MeshStandardMaterial({ color: 0x000000 });
+        
+        const leftPupil = new THREE.Mesh(pupilGeometry, pupilMaterial);
+        leftPupil.position.set(-0.35, 0.3, 1.2);
+        petGroup.add(leftPupil);
+
+        const rightPupil = new THREE.Mesh(pupilGeometry, pupilMaterial);
+        rightPupil.position.set(0.35, 0.3, 1.2);
+        petGroup.add(rightPupil);
+
+        // Ears
+        const earGeometry = new THREE.SphereGeometry(0.35, 16, 16);
+        const earMaterial = new THREE.MeshStandardMaterial({ color: 0xff006e, metalness: 0.3 });
+        
+        const leftEar = new THREE.Mesh(earGeometry, earMaterial);
+        leftEar.position.set(-0.6, 0.8, 0);
+        leftEar.scale.set(0.8, 1.2, 0.6);
+        leftEar.castShadow = true;
+        petGroup.add(leftEar);
+
+        const rightEar = new THREE.Mesh(earGeometry, earMaterial);
+        rightEar.position.set(0.6, 0.8, 0);
+        rightEar.scale.set(0.8, 1.2, 0.6);
+        rightEar.castShadow = true;
+        petGroup.add(rightEar);
+
+        // Nose
+        const noseGeometry = new THREE.SphereGeometry(0.15, 16, 16);
+        const noseMaterial = new THREE.MeshStandardMaterial({ color: 0xffd93d, emissive: 0x332200 });
+        const nose = new THREE.Mesh(noseGeometry, noseMaterial);
+        nose.position.set(0, -0.1, 1.1);
+        nose.castShadow = true;
+        petGroup.add(nose);
+
+        // Mouth
+        const mouthGeometry = new THREE.SphereGeometry(0.2, 16, 16);
+        const mouthMaterial = new THREE.MeshStandardMaterial({ color: 0xff6b9d });
+        const mouth = new THREE.Mesh(mouthGeometry, mouthMaterial);
+        mouth.position.set(0, -0.4, 1.05);
+        mouth.scale.set(0.6, 0.4, 0.5);
+        mouth.castShadow = true;
+        petGroup.add(mouth);
+
+        // Tail
+        const tailGeometry = new THREE.SphereGeometry(0.25, 16, 16);
+        const tailMaterial = new THREE.MeshStandardMaterial({ color: 0xff006e, metalness: 0.3 });
+        const tail = new THREE.Mesh(tailGeometry, tailMaterial);
+        tail.position.set(0, -0.3, -1.2);
+        tail.scale.set(0.5, 0.6, 1.2);
+        tail.castShadow = true;
+        petGroup.add(tail);
+
+        scene.add(petGroup);
+
+        // GAME STATE
+        let stats = {
+            hunger: 100,
+            energy: 100,
+            happiness: 100,
+            cleanliness: 100
+        };
+
+        let coins = 1000;
+        let petRotation = 0;
+        let bounceOffset = 0;
+        let bounceSpeed = 0.05;
+        let petScale = 1;
+        let eyeLookX = 0;
+        let eyeLookY = 0;
+
+        // PARTICLES SYSTEM
+        const particles = [];
+
+        function createParticle(emoji, x, y) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.textContent = emoji;
+            particle.style.left = x + 'px';
+            particle.style.top = y + 'px';
+            document.body.appendChild(particle);
+            particles.push(particle);
+            setTimeout(() => {
+                particle.remove();
+                particles.splice(particles.indexOf(particle), 1);
+            }, 2000);
+        }
+
+        // UPDATE STATS DISPLAY
+        function updateStatsDisplay() {
+            document.getElementById('hunger-bar').style.width = stats.hunger + '%';
+            document.getElementById('energy-bar').style.width = stats.energy + '%';
+            document.getElementById('happiness-bar').style.width = stats.happiness + '%';
+            document.getElementById('cleanliness-bar').style.width = stats.cleanliness + '%';
+
+            document.getElementById('hunger-text').textContent = Math.round(stats.hunger) + '%';
+            document.getElementById('energy-text').textContent = Math.round(stats.energy) + '%';
+            document.getElementById('happiness-text').textContent = Math.round(stats.happiness) + '%';
+            document.getElementById('cleanliness-text').textContent = Math.round(stats.cleanliness) + '%';
+
+            // Emotion
+            let emotion = '🌟 THRIVING';
+            if (stats.happiness > 80) emotion = '😍 EUPHORIC';
+            else if (stats.happiness > 60) emotion = '😊 HAPPY';
+            else if (stats.happiness > 40) emotion = '😐 NEUTRAL';
+            else if (stats.happiness > 20) emotion = '😢 SAD';
+            else emotion = '😭 MISERABLE';
+
+            if (stats.hunger > 80) emotion = '😋 STARVING';
+            if (stats.energy < 20) emotion = '😴 EXHAUSTED';
+            if (stats.cleanliness < 20) emotion = '🤢 FILTHY';
+
+            document.getElementById('emotion-display').textContent = emotion;
+        }
+
+        // ACTIONS
+        function feedPet() {
+            stats.hunger = Math.min(100, stats.hunger + 35);
+            stats.happiness = Math.min(100, stats.happiness + 10);
+            createParticle('🍖', window.innerWidth / 2, window.innerHeight / 2);
+            bounceOffset = 0.5;
+            playSound('feed');
+        }
+
+        function playWithPet() {
+            stats.happiness = Math.min(100, stats.happiness + 30);
+            stats.hunger = Math.max(0, stats.hunger - 15);
+            coins += 25;
+            createParticle('🎮', window.innerWidth / 2, window.innerHeight / 2);
+            petRotation += Math.PI * 2;
+            playSound('play');
+            document.getElementById('coins').textContent = coins;
+            launchGame();
+        }
+
+        function cleanPet() {
+            stats.cleanliness = 100;
+            stats.happiness = Math.min(100, stats.happiness + 15);
+            createParticle('💧', window.innerWidth / 2, window.innerHeight / 2);
+            playSound('clean');
+        }
+
+        function sleepPet() {
+            stats.energy = 100;
+            stats.happiness = Math.min(100, stats.happiness + 5);
+            createParticle('😴', window.innerWidth / 2, window.innerHeight / 2);
+            playSound('sleep');
+        }
+
+        // SOUND EFFECTS
+        function playSound(type) {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+
+                const now = audioContext.currentTime;
+
+                switch(type) {
+                    case 'feed':
+                        oscillator.frequency.setValueAtTime(400, now);
+                        oscillator.frequency.exponentialRampToValueAtTime(600, now + 0.1);
+                        gainNode.gain.setValueAtTime(0.3, now);
+                        gainNode.gain.exponentialRampToValueAtTime(0, now + 0.1);
+                        break;
+                    case 'play':
+                        oscillator.frequency.setValueAtTime(800, now);
+                        oscillator.frequency.exponentialRampToValueAtTime(1200, now + 0.2);
+                        gainNode.gain.setValueAtTime(0.2, now);
+                        gainNode.gain.exponentialRampToValueAtTime(0, now + 0.2);
+                        break;
+                    case 'clean':
+                        oscillator.frequency.setValueAtTime(300, now);
+                        gainNode.gain.setValueAtTime(0.2, now);
+                        gainNode.gain.exponentialRampToValueAtTime(0, now + 0.15);
+                        break;
+                    case 'sleep':
+                        oscillator.frequency.setValueAtTime(200, now);
+                        gainNode.gain.setValueAtTime(0.1, now);
+                        gainNode.gain.exponentialRampToValueAtTime(0, now + 0.3);
+                        break;
+                }
+
+                oscillator.start(now);
+                oscillator.stop(now + 0.3);
+            } catch(e) {}
+        }
+
+        // SHOP
+        function toggleShop() {
+            document.getElementById('shopModal').classList.toggle('active');
+            if (!document.getElementById('shopModal').classList.contains('active')) return;
+            
+            const shopItems = [
+                { emoji: '🍕', name: 'Pizza', cost: 50 },
+                { emoji: '🍔', name: 'Burger', cost: 30 },
+                { emoji: '🍰', name: 'Cake', cost: 40 },
+                { emoji: '🥗', name: 'Salad', cost: 20 },
+                { emoji: '👑', name: 'Crown', cost: 100 },
+                { emoji: '🎸', name: 'Guitar', cost: 150 }
+            ];
+
+            const shopContent = document.getElementById('shopItems');
+            shopContent.innerHTML = shopItems.map(item => `
+                <div style="background: rgba(0, 212, 255, 0.1); padding: 15px; border-radius: 10px; border: 1px solid rgba(0, 212, 255, 0.3); text-align: center;">
+                    <div style="font-size: 30px; margin-bottom: 10px;">${item.emoji}</div>
+                    <div style="font-size: 14px; margin-bottom: 10px;">${item.name}</div>
+                    <button class="modal-button" style="width: 100%; padding: 8px;" onclick="buyItem('${item.name}', ${item.cost})">💰 ${item.cost}</button>
+                </div>
+            `).join('');
+        }
+
+        function buyItem(name, cost) {
+            if (coins >= cost) {
+                coins -= cost;
+                document.getElementById('coins').textContent = coins;
+                createParticle('🎁', window.innerWidth / 2, window.innerHeight / 2);
+                playSound('feed');
+            }
+        }
+
+        // GAME MODAL
+        function launchGame() {
+            const gameModal = document.getElementById('gameModal');
+            gameModal.classList.add('active');
+            const gameContent = document.getElementById('gameContent');
+            
+            let count = 0;
+            const target = 10;
+            gameContent.innerHTML = `
+                <div style="text-align: center; padding: 20px;">
+                    <div style="font-size: 48px; margin: 20px 0;">🎯</div>
+                    <p style="margin-bottom: 20px;">Click the target ${target} times!</p>
+                    <button id="gameBtn" class="modal-button" style="width: 100%; padding: 30px; font-size: 20px;">TAP ME!</button>
+                    <p style="margin-top: 20px; color: #00d4ff;">Taps: <span id="tapCount">0</span> / ${target}</p>
+                </div>
+            `;
+
+            const gameBtn = document.getElementById('gameBtn');
+            gameBtn.onclick = function() {
+                count++;
+                document.getElementById('tapCount').textContent = count;
+                createParticle('⭐', window.innerWidth / 2, window.innerHeight / 2);
+                gameBtn.style.transform = `scale(${1 + count * 0.05})`;
+                
+                if (count >= target) {
+                    coins += 50;
+                    document.getElementById('coins').textContent = coins;
+                    gameContent.innerHTML = `
+                        <div style="text-align: center; padding: 20px;">
+                            <div style="font-size: 60px; animation: pulse 0.5s infinite;">🎉</div>
+                            <p style="margin-top: 20px; color: #00d4ff; font-size: 18px;">YOU WON! +50 COINS</p>
+                        </div>
+                    `;
+                    setTimeout(() => {
+                        gameModal.classList.remove('active');
+                    }, 2000);
+                }
+            };
+        }
+
+        function closeGame() {
+            document.getElementById('gameModal').classList.remove('active');
+        }
+
+        // MOUSE TRACKING FOR PET EYES
+        document.addEventListener('mousemove', (e) => {
+            eyeLookX = (e.clientX / window.innerWidth - 0.5) * 0.5;
+            eyeLookY = (e.clientY / window.innerHeight - 0.5) * 0.5;
+        });
+
+        // ANIMATION LOOP
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // PET MOVEMENT
+            petRotation += 0.005;
+            petGroup.rotation.y = petRotation;
+            
+            // BOUNCE
+            bounceOffset = Math.max(0, bounceOffset - bounceSpeed);
+            petGroup.position.y = Math.sin(Date.now() * 0.003) * 0.3 + bounceOffset;
+            
+            // SCALE PULSE
+            petScale = 1 + Math.sin(Date.now() * 0.002) * 0.05;
+            petGroup.scale.set(petScale, petScale, petScale);
+
+            // EYES FOLLOW MOUSE
+            leftPupil.position.x = -0.35 + eyeLookX;
+            leftPupil.position.y = 0.3 + eyeLookY;
+            rightPupil.position.x = 0.35 + eyeLookX;
+            rightPupil.position.y = 0.3 + eyeLookY;
+
+            // STAT DECAY
+            if (Math.random() > 0.97) {
+                stats.hunger = Math.max(0, stats.hunger - 1);
+                stats.energy = Math.max(0, stats.energy - 0.5);
+                stats.cleanliness = Math.max(0, stats.cleanliness - 0.8);
+                stats.happiness = Math.max(0, stats.happiness - 0.3);
+                updateStatsDisplay();
+            }
+
+            // PLATFORM ROTATION
+            platform.rotation.z += 0.001;
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // WINDOW RESIZE
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // INITIAL UPDATE
+        updateStatsDisplay();
+    </script>
+</body>
+</html>
